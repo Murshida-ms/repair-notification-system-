@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รายการแจ้งซ่อม — ระบบแจ้งเตือนซ่อมบำรุง</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+body { font-family:'Sarabun',sans-serif; background:#f1f5f9; font-size:14px; }
+
+.app-header {
+  background:#fff; border-bottom:1px solid #e2e8f0;
+  height:62px; position:sticky; top:0; z-index:1030;
+}
+.logo-icon {
+  width:36px; height:36px; background:#dbeafe;
+  border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.app-title { font-size:15px; font-weight:600; color:#0f172a; line-height:1.2; }
+.app-sub   { font-size:11px; color:#94a3b8; line-height:1.2; }
+.date-pill { font-size:11px; color:#64748b; background:#f1f5f9; padding:5px 14px; border-radius:50px; }
+
+/* ─── NAV TABS ─── */
+.nav-tabs-custom {
+  display:flex; gap:4px;
+  background:#f1f5f9; border-radius:12px;
+  padding:4px;
+}
+.nav-tab-btn {
+  display:flex; align-items:center; gap:6px;
+  padding:7px 16px; border-radius:9px; border:none;
+  background:transparent; color:#64748b;
+  font-family:'Sarabun',sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:.15s; white-space:nowrap; text-decoration:none;
+}
+.nav-tab-btn:hover { background:#e2e8f0; color:#334155; }
+.nav-tab-btn.active { background:#fff; color:#2563eb; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+
+.stat-card  { border-radius:14px; border:1px solid #e2e8f0; }
+.stat-icon  { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.stat-label { font-size:11px; color:#64748b; }
+.stat-value { font-size:26px; font-weight:700; line-height:1; }
+
+.table-card { border-radius:16px; border:1px solid #e2e8f0; overflow:hidden; }
+.table-card .card-header { background:#fff; border-bottom:1px solid #f1f5f9; padding:14px 20px; }
+.table thead th {
+  font-size:11px; font-weight:600; color:#94a3b8;
+  text-transform:uppercase; letter-spacing:.05em;
+  background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:10px 16px;
+}
+.table tbody td { padding:12px 16px; vertical-align:middle; color:#334155; font-size:13px; }
+.table tbody tr { border-bottom:1px solid #f8fafc; transition:background .1s; }
+.table tbody tr:last-child { border-bottom:none; }
+.table tbody tr:hover td { background:#f1f5f9 !important; }
+.row-urgent { border-left:3px solid #ef4444 !important; background:#fff8f8 !important; }
+.row-urgent:hover td { background:#fee2e2 !important; }
+.row-urgent td:first-child { padding-left:13px; }
+
+.p-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; }
+.dot-high { background:#ef4444; } .dot-medium { background:#3b82f6; } .dot-low { background:#22c55e; }
+
+.badge-p, .badge-s { font-size:11px; font-weight:600; padding:4px 10px; border-radius:50px; display:inline-block; }
+.p-high   { background:#fef2f2; color:#b91c1c; }
+.p-medium { background:#eff6ff; color:#1d4ed8; }
+.p-low    { background:#f0fdf4; color:#15803d; }
+.s-pending { background:#fef2f2; color:#b91c1c; }
+.s-inprog  { background:#fffbeb; color:#b45309; }
+.s-done    { background:#f0fdf4; color:#15803d; }
+
+.search-wrap {
+  background:#fff; border:1px solid #e2e8f0; border-radius:10px;
+  padding:0 12px; height:40px; display:flex; align-items:center; gap:8px;
+}
+.search-wrap input {
+  border:none; outline:none; font-family:'Sarabun',sans-serif;
+  font-size:13px; color:#0f172a; background:transparent; width:100%;
+}
+.btn-filter {
+  height:40px; padding:0 16px; font-family:'Sarabun',sans-serif;
+  font-size:13px; border-radius:10px; border:1px solid #e2e8f0;
+  background:#fff; color:#64748b; transition:.15s; cursor:pointer;
+}
+.btn-filter:hover { background:#f8fafc; color:#334155; }
+.btn-filter.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+.btn-add {
+  height:40px; padding:0 18px; font-family:'Sarabun',sans-serif;
+  font-size:13px; font-weight:600; border-radius:10px; border:none;
+  background:#2563eb; color:#fff; white-space:nowrap; transition:.15s; cursor:pointer;
+}
+.btn-add:hover { background:#1d4ed8; }
+.btn-act {
+  width:28px; height:28px; border-radius:8px; border:1px solid #e2e8f0;
+  background:transparent; color:#94a3b8;
+  display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:.15s; padding:0;
+}
+.btn-act:hover { background:#f1f5f9; color:#334155; }
+.btn-del {
+  width:28px; height:28px; border-radius:8px; border:1px solid #fee2e2;
+  background:transparent; color:#fca5a5;
+  display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:.15s; padding:0;
+}
+.btn-del:hover { background:#fef2f2; color:#dc2626; border-color:#fca5a5; }
+
+.btn-clear {
+  height:34px; padding:0 12px;
+  font-family:'Sarabun',sans-serif; font-size:12px;
+  border-radius:9px; border:1px solid #e2e8f0;
+  background:#fff; color:#94a3b8;
+  cursor:pointer; transition:.15s;
+}
+.btn-clear:hover {
+  background:#f1f5f9; color:#334155; border-color:#cbd5e1;
+}
+
+.modal-content  { border-radius:18px; border:none; box-shadow:0 25px 60px rgba(0,0,0,.15); }
+.modal-header   { border-bottom:1px solid #f1f5f9; padding:18px 22px; }
+.modal-body     { padding:20px 22px; }
+.modal-footer   { border-top:none; padding:0 22px 20px; }
+.form-label     { font-size:11px; font-weight:600; color:#000000; text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px; }
+.form-control, .form-select {
+  border:1px solid #e2e8f0; border-radius:10px;
+  font-family:'Sarabun',sans-serif; font-size:13px; color:#0f172a;
+  height:40px; padding:0 12px;
+}
+.form-control:focus, .form-select:focus {
+  border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.15);
+}
+textarea.form-control { height:auto; padding:10px 12px; }
+.form-control::placeholder { color:#94a3b8; opacity:1; }
+
+.btn-submit {
+  width:100%; height:44px; background:#2563eb; color:#fff;
+  border:none; border-radius:11px; font-family:'Sarabun',sans-serif;
+  font-size:14px; font-weight:600; transition:.15s; cursor:pointer;
+}
+.btn-submit:hover { background:#1d4ed8; }
+.btn-danger-confirm {
+  width:100%; height:44px; background:#dc2626; color:#fff;
+  border:none; border-radius:11px; font-family:'Sarabun',sans-serif;
+  font-size:14px; font-weight:600; transition:.15s; cursor:pointer;
+}
+.btn-danger-confirm:hover { background:#b91c1c; }
+
+.ticket-card { background:#fff; border-radius:14px; border:1px solid #e2e8f0; padding:14px 16px; transition:box-shadow .15s; }
+.ticket-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.08); }
+.ticket-card.urgent-card { border-left:4px solid #ef4444; background:#fff8f8; }
+
+.toast-container { z-index:9999; }
+.app-toast { background:#1e293b; color:#f1f5f9; border:none; border-radius:12px; font-family:'Sarabun',sans-serif; font-size:13px; min-width:220px; }
+.empty-state { padding:3rem 0; color:#94a3b8; font-size:13px; text-align:center; }
+
+@media (max-width:576px) {
+  .filter-group  { display:none !important; }
+  .date-pill     { display:none !important; }
+  .desktop-table { display:none !important; }
+}
+@media (min-width:577px) {
+  .mobile-list { display:none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header d-flex align-items-center px-3 px-md-4">
+  <div class="d-flex align-items-center gap-2 me-auto">
+    <div class="logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-title">ระบบแจ้งเตือนซ่อมบำรุง</div>
+      <div class="app-sub">โรงพยาบาล</div>
+    </div>
+  </div>
+
+  <!-- ─── NAV TABS (desktop) ─── -->
+  <div class="nav-tabs-custom mx-auto d-none d-md-flex">
+    <a href="index.html" class="nav-tab-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <rect x="3" y="3" width="7" height="7"/>
+        <rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/>
+      </svg>
+      Dashboard
+    </a>
+    <a href="repair.html" class="nav-tab-btn active">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+      </svg>
+      รายการแจ้งซ่อม
+    </a>
+  </div>
+
+  <span class="date-pill" id="today-date"></span>
+</header>
+
+<div class="container-xl px-3 px-md-4 py-4">
+
+  <!-- Date Range Filter -->
+<div class="d-flex align-items-center gap-2 mb-3 justify-content-end">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round">
+    <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+  </svg>
+  <span style="font-size:12px;color:#64748b">ตั้งแต่</span>
+  <input type="date" id="filter-date-from" class="form-control" style="width:150px;height:34px;font-size:12px;padding:0 10px">
+  <span style="font-size:12px;color:#64748b">ถึง</span>
+  <input type="date" id="filter-date-to" class="form-control" style="width:150px;height:34px;font-size:12px;padding:0 10px">
+  <button class="btn-clear" onclick="clearDateFilter()">ล้าง</button>
+</div>
+
+  <div class="row g-3 mb-4" id="stats-area"></div>
+
+<!-- Search and Filter -->
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <div class="search-wrap flex-grow-1" style="min-width:200px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="search-input" type="text" placeholder="ค้นหาหมายเลข, ตำแหน่ง, รายละเอียด...">
+    </div>
+    <div class="d-flex gap-1 filter-group">
+      <button class="btn-filter active" onclick="setFilter(this,'all')">ทั้งหมด</button>
+      <button class="btn-filter" onclick="setFilter(this,'pending')">รอการดำเนินการ</button>
+      <button class="btn-filter" onclick="setFilter(this,'inprog')">กำลังดำเนินการ</button>
+      <button class="btn-filter" onclick="setFilter(this,'done')">เสร็จสิ้น</button>
+    </div>
+
+
+    <!-- ปุ่ม Export  -->
+<button class="btn-filter" onclick="exportCSV()" style="display:flex;align-items:center;gap:6px">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+  Export CSV
+</button>
+    <button class="btn-add" onclick="openAddModal()">+ แจ้งซ่อมใหม่</button>
+  </div>
+
+  <div class="card table-card shadow-sm desktop-table">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <span class="fw-semibold" style="font-size:14px;color:#0f172a">รายการแจ้งซ่อม</span>
+      <span id="table-count" class="badge rounded-pill" style="background:#f1f5f9;color:#94a3b8;font-size:11px;font-weight:500"></span>
+    </div>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>หมายเลข</th>
+            <th>วันที่</th>
+            <th>เวลา</th>
+            <th>รายละเอียด / แผนก</th>
+            <th>ความเร่งด่วน</th>
+            <th>สถานะ</th>
+            <th>ผู้แจ้ง</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mobile-list">
+    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+      <span class="fw-semibold" style="font-size:14px;color:#0f172a">รายการแจ้งซ่อม</span>
+      <span id="table-count-m" class="badge rounded-pill" style="background:#f1f5f9;color:#94a3b8;font-size:11px;font-weight:500"></span>
+    </div>
+    <div id="mobile-body" class="d-flex flex-column gap-2"></div>
+  </div>
+
+</div>
+
+<!-- ─── MOBILE BOTTOM NAV ─── -->
+<nav class="d-flex d-md-none fixed-bottom" style="background:#fff;border-top:1px solid #e2e8f0;z-index:1020">
+  <a href="index.html" class="flex-fill d-flex flex-column align-items-center justify-content-center py-2 text-decoration-none" style="color:#94a3b8;font-size:10px;gap:3px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="3" y="3" width="7" height="7"/>
+      <rect x="14" y="3" width="7" height="7"/>
+      <rect x="3" y="14" width="7" height="7"/>
+      <rect x="14" y="14" width="7" height="7"/>
+    </svg>
+    Dashboard
+  </a>
+  <a href="repair.html" class="flex-fill d-flex flex-column align-items-center justify-content-center py-2 text-decoration-none" style="color:#2563eb;font-size:10px;gap:3px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+    </svg>
+    แจ้งซ่อม
+  </a>
+</nav>
+
+<!-- ADD MODAL -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:520px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-semibold" style="font-size:16px">แจ้งซ่อมใหม่</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">รายละเอียดปัญหา <span class="text-danger">*</span></label>
+          <input id="f-title" type="text" class="form-control" placeholder="เช่น เครื่องปรับอากาศขัดข้อง">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">ชื่อผู้แจ้ง <span class="text-danger">*</span></label>
+            <input id="f-reporter" type="text" class="form-control" placeholder="ชื่อ-นามสกุล">
+          </div>
+          <div class="col-6">
+            <label class="form-label">เบอร์โทร <span class="text-danger">*</span></label>
+            <input id="f-phone" type="text" class="form-control" placeholder="08x-xxx-xxxx">
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">แผนก / หน่วยงาน <span class="text-danger">*</span></label>
+            <select id="f-loc" class="form-select">
+              <option value="high">ศูนย์เครื่องมือแพทย์</option>
+              <option value="medium">ศูนย์คอมพิวเตอร์</option>
+              <option value="low">งานซ่อมบำรุง</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">ระดับความเร่งด่วน</label>
+            <select id="f-priority" class="form-select">
+              <option value="high">ด่วน</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="low" selected>ปกติ</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-1">
+          <label class="form-label">หมายเหตุเพิ่มเติม</label>
+          <textarea id="f-note" class="form-control" rows="3" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="submit-btn" class="btn-submit" onclick="submitForm()">บันทึกใบแจ้งซ่อม</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:520px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-semibold" style="font-size:16px">แก้ไขใบแจ้งซ่อม <span id="edit-id-label" style="color:#94a3b8;font-size:13px"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">รายละเอียดปัญหา <span class="text-danger">*</span></label>
+          <input id="e-title" type="text" class="form-control">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">ชื่อผู้แจ้ง</label>
+            <input id="e-reporter" type="text" class="form-control">
+          </div>
+          <div class="col-6">
+            <label class="form-label">แผนก / หน่วยงาน</label>
+            <select id="e-loc" class="form-select">
+              <option value="high">ศูนย์เครื่องมือแพทย์</option>
+              <option value="medium">ศูนย์คอมพิวเตอร์</option>
+              <option value="low">งานซ่อมบำรุง</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mb-1">
+          <div class="col-6">
+            <label class="form-label">ความเร่งด่วน</label>
+            <select id="e-priority" class="form-select">
+              <option value="high">ด่วน</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="low">ปกติ</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">สถานะ</label>
+            <select id="e-status" class="form-select">
+              <option value="pending">รอดำเนินการ</option>
+              <option value="inprog">กำลังดำเนินการ</option>
+              <option value="done">เสร็จสิ้น</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="edit-submit-btn" class="btn-submit" onclick="submitEdit()">บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-semibold" style="font-size:15px">ยืนยันการลบ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:#334155;margin:0">
+          ต้องการลบใบแจ้งซ่อม <strong id="delete-id-label"></strong> ใช่หรือไม่?<br>
+          <span style="color:#94a3b8;font-size:12px">การลบไม่สามารถย้อนกลับได้</span>
+        </p>
+      </div>
+      <div class="modal-footer gap-2" style="padding:0 22px 20px">
+        <button class="btn-submit" style="background:#f1f5f9;color:#334155" data-bs-dismiss="modal"
+          onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">ยกเลิก</button>
+        <button class="btn-danger-confirm" onclick="confirmDelete()">ลบรายการนี้</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="app-toast" class="toast app-toast align-items-center" role="alert">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+        <span id="toast-msg"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ป้องกัน XSS — ใช้แทน innerHTML ที่รับข้อมูลจาก server
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
+const pLabel = { high:'ด่วน', medium:'ปานกลาง', low:'ปกติ' };
+const sLabel = { pending:'รอดำเนินการ', inprog:'กำลังดำเนินการ', done:'เสร็จสิ้น' };
+let currentFilter = 'all';
+let deleteTargetId = null;
+let bsAdd, bsDelete, bsToast;
+let editTargetId = null;
+let bsEdit;
+let tickets = [];
+
+function mapPriority(name) {
+  if (!name) return 'low';
+  if (name.includes('ด่วน')) return 'high';
+  if (name.includes('ปกติ')) return 'low';
+  return 'medium';
+}
+
+function mapStatus(name) {
+  if (!name) return 'pending';
+  if (name.includes('เสร็จ') || name.includes('สำเร็จ')) return 'done';
+  if (name.includes('กำลัง') || name.includes('ดำเนิน')) return 'inprog';
+  return 'pending';
+}
+
+function setDate() {
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString('th-TH', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+}
+
+function renderStats() {
+  const t = tickets.length;
+  const p = tickets.filter(x => x.status === 'pending').length;
+  const i = tickets.filter(x => x.status === 'inprog').length;
+  const d = tickets.filter(x => x.status === 'done').length;
+  const cards = [
+    { label:'ทั้งหมด',        val:t, bg:'#dbeafe', color:'#1d4ed8', stroke:'#2563eb', icon:'M9 11l3 3L22 4 M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11' },
+    { label:'รอดำเนินการ',    val:p, bg:'#fee2e2', color:'#b91c1c', stroke:'#dc2626', icon:'M12 2a10 10 0 110 20A10 10 0 0112 2zm0 6v4m0 4h.01' },
+    { label:'กำลังดำเนินการ', val:i, bg:'#fef3c7', color:'#92400e', stroke:'#d97706', icon:'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z' },
+    { label:'เสร็จสิ้นแล้ว',  val:d, bg:'#dcfce7', color:'#166534', stroke:'#16a34a', icon:'M22 11.08V12a10 10 0 11-5.93-9.14 M22 4L12 14.01l-3-3' },
+  ];
+  document.getElementById('stats-area').innerHTML = cards.map(c => `
+    <div class="col-6 col-md-3">
+      <div class="card stat-card shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3 py-3">
+          <div class="stat-icon" style="background:${c.bg}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c.stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="${c.icon}"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value" style="color:${c.color}">${c.val}</div>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function setFilter(el, f) {
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = f;
+  renderTable();
+}
+
+// 
+function renderTable() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const dateFrom = document.getElementById('filter-date-from').value; // "YYYY-MM-DD"
+  const dateTo   = document.getElementById('filter-date-to').value;
+
+  const filtered = tickets.filter(t => {
+    const mf = currentFilter === 'all' || t.status === currentFilter;
+    const mq = !q || t.id.includes(q) || t.title.toLowerCase().includes(q)
+      || t.loc.toLowerCase().includes(q) || t.reporter.toLowerCase().includes(q);
+
+    // เปรียบเทียบวันที่ (ใช้ rawDate ที่เก็บไว้เป็น YYYY-MM-DD)
+    const md = (!dateFrom || t.rawDate >= dateFrom) && (!dateTo || t.rawDate <= dateTo);
+
+    return mf && mq && md;
+  });
+
+  const cnt = filtered.length + ' รายการ';
+  document.getElementById('table-count').textContent   = cnt;
+  document.getElementById('table-count-m').textContent = cnt;
+
+  if (!filtered.length) {
+    const empty = `<div class="empty-state">ไม่พบรายการแจ้งซ่อม</div>`;
+    document.getElementById('table-body').innerHTML  = `<tr><td colspan="8">${empty}</td></tr>`;
+    document.getElementById('mobile-body').innerHTML = empty;
+    return;
+  }
+
+  document.getElementById('table-body').innerHTML = filtered.map(t => `
+    <tr class="${t.priority==='high'?'row-urgent':''}">
+      <td style="font-size:11px;color:#94a3b8;font-family:monospace">#${esc(t.id)}</td>
+      <td style="font-size:12px;color:#64748b;white-space:nowrap">${esc(t.date)}</td>
+      <td style="font-size:12px;color:#64748b;white-space:nowrap">${esc(t.time)}</td>
+      <td>
+        <div style="font-weight:500;color:#0f172a;font-size:13px">
+          <span class="p-dot dot-${t.priority}"></span>${esc(t.title)}
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px;padding-left:13px">${esc(t.loc)}</div>
+      </td>
+      <td><span class="badge-p p-${t.priority}">${pLabel[t.priority]}</span></td>
+      <td><span class="badge-s s-${t.status}">${sLabel[t.status]}</span></td>
+      <td style="font-size:12px;color:#64748b">${esc(t.reporter)}</td>
+      <td>
+        <div class="d-flex gap-1">
+  <button class="btn-act" onclick="openEditModal('${t.id}')" title="แก้ไข">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </svg>
+          </button>
+          <button class="btn-del" onclick="openDeleteModal('${t.id}')" title="ลบรายการ">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+
+  document.getElementById('mobile-body').innerHTML = filtered.map(t => `
+    <div class="ticket-card ${t.priority==='high'?'urgent-card':''}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span style="font-size:11px;color:#94a3b8;font-family:monospace">#${t.id}</span>
+        <span class="badge-s s-${t.status}">${sLabel[t.status]}</span>
+      </div>
+      <div style="font-weight:600;color:#0f172a;margin-bottom:4px">${esc(t.title)}</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:4px">📍 ${esc(t.loc)}</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">ผู้แจ้ง: ${esc(t.reporter)}</div>
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="badge-p p-${t.priority}">${pLabel[t.priority]}</span>
+        <div class="d-flex gap-1 align-items-center">
+          <span style="font-size:11px;color:#94a3b8">${esc(t.date)}</span>
+          <button class="btn-act" onclick="cycleStatus('${t.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/>
+              <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+            </svg>
+          </button>
+          <button class="btn-del" onclick="openDeleteModal('${t.id}')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+  //ลบรายการ
+async function confirmDelete() {
+  if (!deleteTargetId) return;
+  const id = deleteTargetId;
+
+  // ปิด modal และ disable ปุ่มก่อน ป้องกันกดซ้ำ
+  const btn = document.querySelector('.btn-danger-confirm');
+  btn.disabled = true;
+  btn.textContent = 'กำลังลบ...';
+
+  try {
+    const res = await fetch(`/api/job/${id}`, { method: 'DELETE' });
+
+    if (!res.ok) throw new Error('Server error ' + res.status);
+
+    // ลบออกจาก local array ด้วย เพื่อ UI อัปเดตทันที
+    tickets = tickets.filter(x => x.id !== id);
+    renderStats();
+    renderTable();
+    bsDelete.hide();
+    showToast('ลบ #' + id + ' เรียบร้อยแล้ว');
+
+  } catch (err) {
+    console.error('Delete error:', err);
+    showToast('ลบไม่สำเร็จ กรุณาลองใหม่');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ลบรายการนี้';
+    deleteTargetId = null;
+  }
+}
+
+function openAddModal() { bsAdd.show(); }
+function resetAddForm() {
+  ['f-title','f-loc','f-reporter','f-note','f-phone'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-priority').value = 'low';
+}
+
+async function submitForm() {
+  const title    = document.getElementById('f-title').value.trim();
+  const reporter = document.getElementById('f-reporter').value.trim();
+  const loc      = document.getElementById('f-loc').value.trim();
+  const priority = document.getElementById('f-priority').value;
+  const phone    = document.getElementById('f-phone').value.trim();
+  const note     = document.getElementById('f-note').value.trim();
+
+  if (!title || !loc || !reporter || !phone) {
+    showToast('กรุณากรอกข้อมูลสำคัญ');
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
+
+  try {
+    const response = await fetch('/api/job/new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, reporter, loc, priority, phone, note })
+    });
+
+    if (response.ok) {
+      showToast('บันทึกและแจ้งเตือนผ่าน Telegram แล้ว');
+      bsAdd.hide();
+      resetAddForm();
+      loadJobs();
+    } else {
+      throw new Error('Server error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('เกิดข้อผิดพลาดในการส่งข้อมูล');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'บันทึกใบแจ้งซ่อม';
+  }
+}
+// เปิด modal ลบ 
+function openDeleteModal(id) {
+  deleteTargetId = id;
+  document.getElementById('delete-id-label').textContent = '#' + id;
+  bsDelete.show();
+}
+
+// เปลี่ยนสถานะ
+async function cycleStatus(id) {
+  const cycle = ['pending', 'inprog', 'done'];
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+
+  const newStatus = cycle[(cycle.indexOf(t.status) + 1) % cycle.length];
+
+  // อัปเดต UI ก่อนเลย (Optimistic Update) รู้สึกเร็ว
+  const oldStatus = t.status;
+  t.status = newStatus;
+  renderStats();
+  renderTable();
+
+  try {
+    const res = await fetch(`/api/job/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    });
+
+    if (!res.ok) throw new Error('Server error ' + res.status);
+
+    showToast('เปลี่ยนสถานะเป็น ' + sLabel[newStatus]);
+
+  } catch (err) {
+    // ถ้า server error — ย้อนกลับสถานะเดิม
+    console.error('Status update error:', err);
+    t.status = oldStatus;
+    renderStats();
+    renderTable();
+    showToast('อัปเดตสถานะไม่สำเร็จ');
+  }
+}
+
+ // โหลดข้อมูลจาก Server
+async function loadJobs() {
+  // แสดง loading state ก่อน
+  document.getElementById('table-body').innerHTML = `
+    <tr>
+      <td colspan="8">
+        <div style="padding:2rem 0;text-align:center;color:#94a3b8;font-size:13px">
+          <div style="display:inline-block;width:20px;height:20px;border:2px solid #e2e8f0;
+            border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;
+            margin-bottom:8px"></div>
+          <div>กำลังโหลดข้อมูล...</div>
+        </div>
+      </td>
+    </tr>`;
+  document.getElementById('mobile-body').innerHTML = `
+    <div style="padding:2rem 0;text-align:center;color:#94a3b8;font-size:13px">กำลังโหลดข้อมูล...</div>`;
+
+  try {
+    const response = await fetch('/job');
+
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    const data = await response.json();
+
+    tickets = data.map(row => ({
+      id:       String(row.job_request_id).padStart(5, '0'),
+      rawDate: row.job_request_date ? new Date(row.job_request_date).toLocaleDateString('en-CA') : '',
+      date:     new Date(row.job_request_date).toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'2-digit' }),
+      time:     row.job_request_time || '—',
+      title:    row.job_request_note || 'ไม่มีรายละเอียด',
+      loc:      row.ds_department_tech_name || '—',
+      priority: mapPriority(row.job_status_haste_name),
+      status:   mapStatus(row.job_status_name),
+      reporter: row.staff_name || '—'
+    }));
+
+    renderStats();
+    renderTable();
+
+  } catch (error) {
+    console.error('Fetch error:', error);
+
+    // แสดง error state บนตาราง
+    document.getElementById('table-body').innerHTML = `
+      <tr>
+        <td colspan="8">
+          <div style="padding:2rem 0;text-align:center">
+            <div style="font-size:32px;margin-bottom:8px">⚠️</div>
+            <div style="color:#b91c1c;font-size:13px;font-weight:600;margin-bottom:4px">โหลดข้อมูลไม่สำเร็จ</div>
+            <div style="color:#94a3b8;font-size:12px;margin-bottom:12px">ไม่สามารถเชื่อมต่อ Server ได้</div>
+            <button onclick="loadJobs()" style="padding:6px 16px;background:#2563eb;color:#fff;
+              border:none;border-radius:8px;font-family:'Sarabun',sans-serif;
+              font-size:12px;cursor:pointer">ลองใหม่อีกครั้ง</button>
+          </div>
+        </td>
+      </tr>`;
+    document.getElementById('mobile-body').innerHTML = `
+      <div style="padding:2rem 0;text-align:center">
+        <div style="color:#b91c1c;font-size:13px">โหลดข้อมูลไม่สำเร็จ</div>
+        <button onclick="loadJobs()" style="margin-top:8px;padding:6px 16px;background:#2563eb;
+          color:#fff;border:none;border-radius:8px;font-family:'Sarabun',sans-serif;
+          font-size:12px;cursor:pointer">ลองใหม่</button>
+      </div>`;
+  }
+}
+
+// เปิด modal แก้ไข และเติมข้อมูลเดิมลงฟอร์ม
+function openEditModal(id) {
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  editTargetId = id;
+
+  // เติมข้อมูลเดิมลงฟอร์ม
+  document.getElementById('edit-id-label').textContent = '#' + id;
+  document.getElementById('e-title').value    = t.title;
+  document.getElementById('e-reporter').value = t.reporter;
+  document.getElementById('e-loc').value      = t.loc;
+  document.getElementById('e-priority').value = t.priority;
+  document.getElementById('e-status').value   = t.status;
+
+  bsEdit.show();
+}
+// บันทึกการแก้ไข
+async function submitEdit() {
+  if (!editTargetId) return;
+
+  const title    = document.getElementById('e-title').value.trim();
+  const reporter = document.getElementById('e-reporter').value.trim();
+  const loc      = document.getElementById('e-loc').value.trim();
+  const priority = document.getElementById('e-priority').value;
+  const status   = document.getElementById('e-status').value;
+
+  if (!title) { showToast('กรุณากรอกรายละเอียดปัญหา'); return; }
+
+  const btn = document.getElementById('edit-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
+
+  try {
+    const res = await fetch(`/api/job/${editTargetId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, reporter, loc, priority, status })
+    });
+
+    if (!res.ok) throw new Error('Server error');
+
+    // อัปเดตใน local array ทันที
+    const t = tickets.find(x => x.id === editTargetId);
+    if (t) { t.title = title; t.reporter = reporter; t.loc = loc; t.priority = priority; t.status = status; }
+
+    renderStats();
+    renderTable();
+    bsEdit.hide();
+    showToast('แก้ไขเรียบร้อยแล้ว');
+
+  } catch (err) {
+    showToast('บันทึกไม่สำเร็จ กรุณาลองใหม่');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'บันทึกการแก้ไข';
+    editTargetId = null;
+  }
+}
+
+// ล้างฟิลเตอร์วันที่
+function clearDateFilter() {
+  document.getElementById('filter-date-from').value = '';
+  document.getElementById('filter-date-to').value   = '';
+  renderTable();
+}
+// ส่งออก CSV
+function exportCSV() {
+  // ดึง filtered เหมือนกับที่ renderTable ใช้
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const dateFrom = document.getElementById('filter-date-from').value;
+  const dateTo   = document.getElementById('filter-date-to').value;
+
+  const filtered = tickets.filter(t => {
+    const mf = currentFilter === 'all' || t.status === currentFilter;
+    const mq = !q || t.id.includes(q) || t.title.toLowerCase().includes(q)
+      || t.loc.toLowerCase().includes(q) || t.reporter.toLowerCase().includes(q);
+    const md = (!dateFrom || t.rawDate >= dateFrom) && (!dateTo || t.rawDate <= dateTo);
+    return mf && mq && md;
+  });
+
+  if (!filtered.length) { showToast('ไม่มีข้อมูลที่จะ Export'); return; }
+
+  const headers = ['หมายเลข','วันที่','เวลา','รายละเอียด','แผนก','ความเร่งด่วน','สถานะ','ผู้แจ้ง'];
+  const rows = filtered.map(t => [   // ← เปลี่ยนจาก tickets เป็น filtered
+    '#' + t.id, t.date, t.time, t.title, t.loc,
+    pLabel[t.priority], sLabel[t.status], t.reporter
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+
+  // ชื่อไฟล์บอกช่วงวันที่ที่ export
+  const suffix = dateFrom && dateTo ? `_${dateFrom}_to_${dateTo}`
+               : dateFrom ? `_from_${dateFrom}`
+               : dateTo   ? `_to_${dateTo}`
+               : '';
+  a.download = `repair${suffix}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast(`Export ${filtered.length} รายการเรียบร้อยแล้ว`);
+}
+
+// ฟังก์ชันแสดง Toast แจ้งเตือน
+function showToast(msg) {
+  document.getElementById('toast-msg').textContent = msg;
+  bsToast && bsToast.show();
+}
+
+// เมื่อโหลดหน้าเว็บเสร็จ ให้ตั้งค่าวันที่และโหลดข้อมูลแจ้งซ่อม
+window.onload = function() {
+  setDate();
+  bsAdd    = new bootstrap.Modal(document.getElementById('addModal'));
+  bsDelete = new bootstrap.Modal(document.getElementById('deleteModal'));
+  bsEdit   = new bootstrap.Modal(document.getElementById('editModal'));
+  bsToast  = new bootstrap.Toast(document.getElementById('app-toast'), { delay:2800 });
+
+let searchTimer;
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderTable, 250);
+  });
+
+  // ฟิลเตอร์วันที่
+  document.getElementById('filter-date-from').addEventListener('change', renderTable);
+  document.getElementById('filter-date-to').addEventListener('change', renderTable);
+
+  loadJobs();
+  setInterval(loadJobs, 30000);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — ระบบแจ้งเตือนซ่อมบำรุง</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+/* ───────────── BASE ───────────── */
+body { font-family:'Sarabun',sans-serif; background:#f1f5f9; font-size:14px; }
+
+/* ───────────── HEADER ───────────── */
+.app-header {
+  background:#fff; border-bottom:1px solid #e2e8f0;
+  height:62px; position:sticky; top:0; z-index:1030;
+}
+.logo-icon {
+  width:36px; height:36px; background:#dbeafe;
+  border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.app-title { font-size:15px; font-weight:600; color:#0f172a; line-height:1.2; }
+.app-sub   { font-size:11px; color:#94a3b8; line-height:1.2; }
+.date-pill { font-size:11px; color:#64748b; background:#f1f5f9; padding:5px 14px; border-radius:50px; }
+
+/* ───────────── NAV TABS ───────────── */
+.nav-tabs-custom {
+  display:flex; gap:4px;
+  background:#f1f5f9; border-radius:12px;
+  padding:4px;
+}
+.nav-tab-btn {
+  display:flex; align-items:center; gap:6px;
+  padding:7px 16px; border-radius:9px; border:none;
+  background:transparent; color:#64748b;
+  font-family:'Sarabun',sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:.15s; white-space:nowrap; text-decoration:none;
+}
+.nav-tab-btn:hover { background:#e2e8f0; color:#334155; }
+.nav-tab-btn.active { background:#fff; color:#2563eb; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.nav-tab-btn svg { flex-shrink:0; }
+
+/* ───────────── KPI CARDS ───────────── */
+.kpi-card {
+  background:#fff; border-radius:16px; border:1px solid #e2e8f0;
+  padding:18px 20px; height:100%;
+  border-top:3px solid transparent;
+  transition:box-shadow .15s;
+}
+.kpi-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.07); }
+.kpi-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-bottom:12px; }
+.kpi-val  { font-size:32px; font-weight:700; line-height:1; }
+.kpi-lbl  { font-size:12px; color:#64748b; margin-top:4px; }
+.kpi-trend { font-size:11px; margin-top:8px; }
+
+/* ───────────── CHART CARDS ───────────── */
+.chart-card {
+  background:#fff; border-radius:16px; border:1px solid #e2e8f0;
+  padding:20px; height:100%;
+}
+.chart-card-title { font-size:14px; font-weight:600; color:#0f172a; }
+.chart-card-sub   { font-size:11px; color:#94a3b8; margin-top:2px; }
+.legend-dot { width:10px; height:10px; border-radius:2px; display:inline-block; margin-right:5px; flex-shrink:0; }
+.legend-item { font-size:11px; color:#64748b; display:flex; align-items:center; }
+
+/* ───────────── DEPT BAR ───────────── */
+.dept-bar-track { height:7px; background:#f1f5f9; border-radius:4px; overflow:hidden; margin-top:4px; }
+.dept-bar-fill  { height:100%; border-radius:4px; transition:width .5s ease; }
+
+/* ───────────── TABLE ───────────── */
+.table-card { background:#fff; border-radius:16px; border:1px solid #e2e8f0; overflow:hidden; }
+.table-card .t-header { padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; justify-content:space-between; }
+.t-row { display:grid; align-items:center; padding:10px 20px; border-bottom:1px solid #f8fafc; gap:8px; }
+.t-row:last-child { border-bottom:none; }
+.t-row:hover { background:#f8fafc; }
+.t-name { font-size:13px; font-weight:500; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.t-dept { font-size:11px; color:#94a3b8; margin-top:1px; }
+
+/* ───────────── BADGES ───────────── */
+.badge-p, .badge-s { font-size:11px; font-weight:600; padding:3px 10px; border-radius:50px; display:inline-block; white-space:nowrap; }
+.p-high   { background:#fef2f2; color:#b91c1c; }
+.p-medium { background:#eff6ff; color:#1d4ed8; }
+.p-low    { background:#f0fdf4; color:#15803d; }
+.s-pending { background:#fef2f2; color:#b91c1c; }
+.s-inprog  { background:#fffbeb; color:#b45309; }
+.s-done    { background:#f0fdf4; color:#15803d; }
+
+/* ───────────── LOADING ───────────── */
+.skeleton { background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:8px; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ───────────── TOAST ───────────── */
+.toast-container { z-index:9999; }
+.app-toast { background:#1e293b; color:#f1f5f9; border:none; border-radius:12px; font-family:'Sarabun',sans-serif; font-size:13px; min-width:220px; }
+
+/* ───────────── EMPTY ───────────── */
+.empty-state { padding:2rem 0; color:#94a3b8; font-size:13px; text-align:center; }
+
+/* ───────────── REFRESH BTN ───────────── */
+.btn-refresh {
+  height:36px; padding:0 14px; font-family:'Sarabun',sans-serif;
+  font-size:12px; border-radius:9px; border:1px solid #e2e8f0;
+  background:#fff; color:#64748b; transition:.15s; cursor:pointer;
+  display:flex; align-items:center; gap:6px;
+}
+.btn-refresh:hover { background:#f8fafc; color:#334155; }
+.btn-refresh.spinning svg { animation:spin .8s linear infinite; }
+@keyframes spin { 100%{ transform:rotate(360deg); } }
+
+/* ───────────── LAST UPDATED ───────────── */
+.last-updated { font-size:11px; color:#94a3b8; }
+
+@media(max-width:768px) {
+  .kpi-val { font-size:26px; }
+  .date-pill { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header class="app-header d-flex align-items-center px-3 px-md-4">
+  <div class="d-flex align-items-center gap-2 me-auto">
+    <div class="logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-title">ระบบแจ้งเตือนซ่อมบำรุง</div>
+      <div class="app-sub">โรงพยาบาล</div>
+    </div>
+  </div>
+
+  <!-- NAV TABS -->
+  <div class="nav-tabs-custom mx-auto d-none d-md-flex">
+    <a href="index.html" class="nav-tab-btn active">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <rect x="3" y="3" width="7" height="7"/>
+        <rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/>
+      </svg>
+      Dashboard
+    </a>
+    <a href="repair.html" class="nav-tab-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+      </svg>
+      รายการแจ้งซ่อม
+    </a>
+  </div>
+
+  <span class="date-pill" id="today-date"></span>
+</header>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<div class="container-xl px-3 px-md-4 py-4">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h1 style="font-size:20px;font-weight:700;color:#0f172a;margin:0">ภาพรวมระบบซ่อมบำรุง</h1>
+      <span class="last-updated">อัปเดตล่าสุด: <span id="last-updated-time">—</span></span>
+    </div>
+    <button class="btn-refresh" id="refresh-btn" onclick="loadAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+        <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+      </svg>
+      รีเฟรช
+    </button>
+  </div>
+
+  <!-- ─── KPI ROW ─── -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="kpi-card" style="border-top-color:#2563eb">
+        <div class="kpi-icon" style="background:#dbeafe">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+          </svg>
+        </div>
+        <div class="kpi-val" style="color:#1d4ed8" id="kpi-total">—</div>
+        <div class="kpi-lbl">ใบแจ้งซ่อมทั้งหมด</div>
+        <div class="kpi-trend" id="kpi-total-trend" style="color:#64748b">กำลังโหลด...</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card" style="border-top-color:#dc2626">
+        <div class="kpi-icon" style="background:#fee2e2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 8v4m0 4h.01"/>
+          </svg>
+        </div>
+        <div class="kpi-val" style="color:#b91c1c" id="kpi-pending">—</div>
+        <div class="kpi-lbl">รอดำเนินการ</div>
+        <div class="kpi-trend" id="kpi-pending-trend" style="color:#64748b">กำลังโหลด...</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card" style="border-top-color:#d97706">
+        <div class="kpi-icon" style="background:#fef3c7">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round">
+            <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div class="kpi-val" style="color:#92400e" id="kpi-inprog">—</div>
+        <div class="kpi-lbl">กำลังดำเนินการ</div>
+        <div class="kpi-trend" id="kpi-inprog-trend" style="color:#64748b">กำลังโหลด...</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card" style="border-top-color:#16a34a">
+        <div class="kpi-icon" style="background:#dcfce7">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round">
+            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+            <path d="M22 4L12 14.01l-3-3"/>
+          </svg>
+        </div>
+        <div class="kpi-val" style="color:#166534" id="kpi-done">—</div>
+        <div class="kpi-lbl">เสร็จสิ้นแล้ว</div>
+        <div class="kpi-trend" id="kpi-done-trend" style="color:#64748b">กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CHART ROW ─── -->
+  <div class="row g-3 mb-3">
+    <!-- Bar: Monthly Trend -->
+    <div class="col-12 col-md-7">
+      <div class="chart-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <div>
+            <div class="chart-card-title">แนวโน้มการแจ้งซ่อมรายเดือน</div>
+            <div class="chart-card-sub">จำนวนใบแจ้งซ่อมย้อนหลัง 6 เดือน</div>
+          </div>
+          <div class="d-flex gap-3 mt-1">
+            <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>แจ้งใหม่</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>เสร็จสิ้น</span>
+          </div>
+        </div>
+        <div style="position:relative;height:220px;margin-top:12px">
+          <canvas id="barChart" role="img" aria-label="กราฟแท่งแสดงจำนวนใบแจ้งซ่อมรายเดือน"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donut: Priority -->
+    <div class="col-12 col-md-5">
+      <div class="chart-card h-100">
+        <div class="chart-card-title">สัดส่วนความเร่งด่วน</div>
+        <div class="chart-card-sub">การกระจายตามระดับความสำคัญ</div>
+        <div class="d-flex align-items-center gap-3 mt-3">
+          <div style="position:relative;width:150px;height:150px;flex-shrink:0">
+            <canvas id="donutChart" role="img" aria-label="กราฟวงกลมสัดส่วนความเร่งด่วน"></canvas>
+            <div id="donut-center" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+              <div style="font-size:22px;font-weight:700;color:#0f172a;line-height:1" id="donut-total">—</div>
+              <div style="font-size:10px;color:#94a3b8">ทั้งหมด</div>
+            </div>
+          </div>
+          <div class="flex-grow-1" id="priority-legend">
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:#f1f5f9!important">
+              <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>ด่วน</span>
+              <span style="font-size:13px;font-weight:600;color:#0f172a" id="legend-high">—</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:#f1f5f9!important">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>ปานกลาง</span>
+              <span style="font-size:13px;font-weight:600;color:#0f172a" id="legend-medium">—</span>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+              <span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>ปกติ</span>
+              <span style="font-size:13px;font-weight:600;color:#0f172a" id="legend-low">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── BOTTOM ROW ─── -->
+  <div class="row g-3">
+    <!-- Urgent Tickets Table -->
+    <div class="col-12 col-md-7">
+      <div class="table-card">
+        <div class="t-header">
+          <span style="font-size:14px;font-weight:600;color:#0f172a">รายการแจ้งซ่อม</span>
+          <a href="repair.html" style="font-size:12px;color:#2563eb;text-decoration:none">ดูทั้งหมด →</a>
+        </div>
+        <div id="urgent-list">
+          <div class="empty-state">กำลังโหลดข้อมูล...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Departments -->
+    <div class="col-12 col-md-5">
+      <div class="chart-card h-100">
+        <div class="chart-card-title">แผนกที่แจ้งซ่อมสูงสุด</div>
+        <div class="chart-card-sub mb-3">Top 6 แผนก เดือนนี้</div>
+        <div id="dept-list">
+          <div class="empty-state">กำลังโหลดข้อมูล...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── MOBILE NAV BAR (bottom) ─── -->
+<nav class="d-flex d-md-none fixed-bottom" style="background:#fff;border-top:1px solid #e2e8f0;z-index:1020">
+  <a href="index.html" class="flex-fill d-flex flex-column align-items-center justify-content-center py-2 text-decoration-none" 
+    style="color:#2563eb;font-size:10px;gap:3px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <rect x="3" y="3" width="7" height="7"/>
+        <rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/>
+    </svg>
+    Dashboard
+  </a>
+  <a href="repair.html" class="flex-fill d-flex flex-column align-items-center justify-content-center py-2 text-decoration-none" style="color:#94a3b8;font-size:10px;gap:3px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+    แจ้งซ่อม
+  </a>
+</nav>
+
+<!-- TOAST -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="app-toast" class="toast app-toast align-items-center" role="alert">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round">
+            <path d="M20 6L9 17l-5-5"/></svg>
+        <span id="toast-msg"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ป้องกัน XSS — ใช้แทน innerHTML ที่รับข้อมูลจาก server
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
+/* ═══════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════ */
+let bsToast;
+const pLabel = { high:'ด่วน', medium:'ปานกลาง', low:'ปกติ' };
+const sLabel = { pending:'รอดำเนินการ', inprog:'กำลังดำเนินการ', done:'เสร็จสิ้น' };
+
+function mapPriority(name) {
+  if (!name) return 'low';
+  if (name.includes('ด่วน')) return 'high';
+  if (name.includes('ปกติ')) return 'low';
+  return 'medium';
+}
+
+function mapStatus(name) {
+  if (!name) return 'pending';
+  if (name.includes('เสร็จ') || name.includes('สำเร็จ')) return 'done';
+  if (name.includes('กำลัง') || name.includes('ดำเนิน')) return 'inprog';
+  return 'pending';
+}
+
+function showToast(msg) {
+  document.getElementById('toast-msg').textContent = msg;
+  bsToast && bsToast.show();
+}
+
+function setDate() {
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString('th-TH', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+}
+
+function setLastUpdated() {
+  document.getElementById('last-updated-time').textContent =
+    new Date().toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+/* ═══════════════════════════════════════════════
+   CHARTS — created once, updated with .data setter
+═══════════════════════════════════════════════ */
+let barChart, donutChart;
+
+function initCharts() {
+  // Bar chart
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [
+        { label:'แจ้งใหม่', data:[], backgroundColor:'#2563eb', borderRadius:5, borderSkipped:false },
+        { label:'เสร็จสิ้น', data:[], backgroundColor:'#86efac', borderRadius:5, borderSkipped:false }
+      ]
+    },
+    options: {
+    responsive: true, maintainAspectRatio: false,
+    animation: {
+    x: { duration: 0 },   // ปิด animation แกน X (ตัวการทำให้สไลด์มา)
+    y: { from: 500 }      // เปิดแค่แกน Y (เลื่อนขึ้นจากล่าง)
+  },
+  plugins: { legend:{ display:false } },
+  scales: {
+    x: { grid:{ display:false }, ticks:{ font:{ size:11, family:'Sarabun' }, color:'#94a3b8' } },
+    y: { grid:{ color:'rgba(0,0,0,.05)' }, ticks:{ font:{ size:11, family:'Sarabun' }, color:'#94a3b8' }, beginAtZero:true }
+  }
+}
+  });
+
+  // Donut chart
+  donutChart = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['ด่วน','ปานกลาง','ปกติ'],
+      datasets: [{ data:[0,0,0], backgroundColor:['#ef4444','#3b82f6','#22c55e'], borderWidth:0, hoverOffset:4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: { legend:{ display:false }, tooltip:{ callbacks:{ label: c=>`${c.label}: ${c.raw} รายการ` } } }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   FETCH DATA FROM /job
+═══════════════════════════════════════════════ */
+async function loadAll() {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+
+  try {
+    const res  = await fetch('/job');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw  = await res.json();
+
+    // ── แปลงข้อมูล ──
+    const tickets = raw.map(row => ({
+      id:       String(row.job_request_id).padStart(5,'0'),
+      date:     row.job_request_date,
+      time:     row.job_request_time || '',
+      title:    row.job_request_note || 'ไม่มีรายละเอียด',
+      loc:      row.ds_department_tech_name || '—',
+      priority: mapPriority(row.job_status_haste_name),
+      status:   mapStatus(row.job_status_name),
+      reporter: row.staff_name || '—'
+    }));
+
+    updateKPI(tickets);
+    updateDonut(tickets);
+    updateBarChart(tickets);
+    updateUrgentList(tickets);
+    updateDeptList(tickets);
+    setLastUpdated();
+    showToast('อัปเดตข้อมูลเรียบร้อยแล้ว');
+
+  } catch (err) {
+    console.error('Fetch error:', err);
+    showToast('ไม่สามารถดึงข้อมูลจาก Server ได้');
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+/* ─── KPI ─── */
+function updateKPI(tickets) {
+  const total   = tickets.length;
+  const pending = tickets.filter(t => t.status === 'pending').length;
+  const inprog  = tickets.filter(t => t.status === 'inprog').length;
+  const done    = tickets.filter(t => t.status === 'done').length;
+  const highUrgent = tickets.filter(t => t.priority === 'high' && t.status !== 'done').length;
+  const doneRate = total ? Math.round(done / total * 100) : 0;
+
+  document.getElementById('kpi-total').textContent   = total;
+  document.getElementById('kpi-pending').textContent = pending;
+  document.getElementById('kpi-inprog').textContent  = inprog;
+  document.getElementById('kpi-done').textContent    = done;
+
+  document.getElementById('kpi-total-trend').textContent   = `ใบแจ้งซ่อมทั้งหมดในระบบ`;
+  document.getElementById('kpi-total-trend').style.color   = '#64748b';
+
+  document.getElementById('kpi-pending-trend').innerHTML   =
+    highUrgent > 0
+    ? `<span style="color:#dc2626">⚠ ด่วนสูงที่รอ ${highUrgent} รายการ</span>`
+    : `<span style="color:#16a34a">✓ ไม่มีรายการด่วนที่ค้างอยู่</span>`;
+
+  document.getElementById('kpi-inprog-trend').textContent  = `คิดเป็น ${total ? Math.round(inprog/total*100) : 0}% ของทั้งหมด`;
+  document.getElementById('kpi-inprog-trend').style.color  = '#64748b';
+
+  document.getElementById('kpi-done-trend').innerHTML =
+    `<span style="color:#16a34a">อัตราสำเร็จ ${doneRate}%</span>`;
+}
+
+/* ─── DONUT ─── */
+function updateDonut(tickets) {
+  const high   = tickets.filter(t => t.priority === 'high').length;
+  const medium = tickets.filter(t => t.priority === 'medium').length;
+  const low    = tickets.filter(t => t.priority === 'low').length;
+  const total  = tickets.length;
+
+  donutChart.data.datasets[0].data = [high, medium, low];
+  donutChart.update();
+
+  document.getElementById('donut-total').textContent = total;
+  document.getElementById('legend-high').textContent   = `${high} (${total?Math.round(high/total*100):0}%)`;
+  document.getElementById('legend-medium').textContent = `${medium} (${total?Math.round(medium/total*100):0}%)`;
+  document.getElementById('legend-low').textContent    = `${low} (${total?Math.round(low/total*100):0}%)`;
+}
+
+/* ─── BAR CHART: group by month ─── */
+function updateBarChart(tickets) {
+  // สร้าง map นับตามเดือน (6 เดือนย้อนหลัง)
+  const now   = new Date();
+  const months = [];
+  const newCounts  = [];
+  const doneCounts = [];
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = d.toLocaleDateString('th-TH', { month:'short', year:'2-digit' });
+    months.push(label);
+
+    const inMonth = tickets.filter(t => {
+      if (!t.date) return false;
+      const td = new Date(t.date);
+      return td.getFullYear() === d.getFullYear() && td.getMonth() === d.getMonth();
+    });
+    newCounts.push(inMonth.length);
+    doneCounts.push(inMonth.filter(t => t.status === 'done').length);
+  }
+
+  barChart.data.labels = months;
+  barChart.data.datasets[0].data = newCounts;
+  barChart.data.datasets[1].data = doneCounts;
+  barChart.update();
+}
+
+/* ─── URGENT LIST ─── */
+function updateUrgentList(tickets) {
+  const urgents = tickets
+    .filter(t => t.status !== 'done')
+    .sort((a,b) => {
+      const order = { high:0, medium:1, low:2 };
+      return order[a.priority] - order[b.priority];
+    })
+    .slice(0, 8);
+
+  if (!urgents.length) {
+    document.getElementById('urgent-list').innerHTML = `<div class="empty-state">ไม่มีรายการที่รอดำเนินการ ✓</div>`;
+    return;
+  }
+
+  document.getElementById('urgent-list').innerHTML = urgents.map(t => `
+    <div class="t-row" style="grid-template-columns:2fr 1fr 0.8fr; ${t.priority==='high'?'background:#fff8f8;border-left:3px solid #ef4444;':''}">
+      <div>
+        <div class="t-name">${esc(t.title)}</div>
+        <div class="t-dept">${esc(t.loc)}</div>
+      </div>
+      <span class="badge-s s-${t.status}">${sLabel[t.status]}</span>
+      <span class="badge-p p-${t.priority}">${pLabel[t.priority]}</span>
+    </div>`).join('');
+}
+
+/* ─── DEPT LIST ─── */
+function updateDeptList(tickets) {
+  const deptMap = {};
+  tickets.forEach(t => {
+    deptMap[t.loc] = (deptMap[t.loc] || 0) + 1;
+  });
+
+  const sorted = Object.entries(deptMap)
+    .sort((a,b) => b[1]-a[1])
+    .slice(0, 6);
+
+  if (!sorted.length) {
+    document.getElementById('dept-list').innerHTML = `<div class="empty-state">ไม่มีข้อมูล</div>`;
+    return;
+  }
+
+  const maxVal = sorted[0][1];
+  const colors = ['#ef4444','#f97316','#eab308','#3b82f6','#8b5cf6','#22c55e'];
+
+  document.getElementById('dept-list').innerHTML = sorted.map(([name, count], i) => `
+    <div style="margin-bottom:12px">
+      <div class="d-flex justify-content-between mb-1">
+        <span style="font-size:12px;color:#334155;max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</span>
+        <span style="font-size:12px;font-weight:600;color:#0f172a">${count}</span>
+      </div>
+      <div class="dept-bar-track">
+        <div class="dept-bar-fill" style="width:${Math.round(count/maxVal*100)}%;background:${colors[i]}"></div>
+      </div>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+window.onload = function() {
+  setDate();
+  bsToast = new bootstrap.Toast(document.getElementById('app-toast'), { delay:2800 });
+  initCharts();
+  loadAll();
+  setInterval(loadAll, 30000); // auto-refresh ทุก 30 วินาที
+};
+</script>
+</body>
+</html>
